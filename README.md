@@ -1,3 +1,13 @@
+---
+title: Deepfake Detector
+emoji: 🔍
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Deepfake Detector: Milestone 1 (фото)
 
 Веб-сервіс, який оцінює ймовірність того, що зображення згенероване ШІ або в ньому підмінено обличчя. Результат: вердикт `FAKE` / `REAL`, загальний відсоток і внесок кожної з чотирьох перевірок.
