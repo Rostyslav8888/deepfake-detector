@@ -1,6 +1,7 @@
 import io
 from PIL import Image
 from ai.ml_detector import check_ml
+from ai.forensics import run_forensics
 
 WEIGHTS = {
     "ml_detector": 0.50,
@@ -12,15 +13,6 @@ THRESHOLD = 0.55
 MAX_IMAGE_SIZE = 1024
 
 
-def _mock_deterministic_checks() -> list[dict]:
-    """Тимчасові заглушки, поки напарник не зробить справжні перевірки"""
-    return [
-        {"name": "exif_metadata", "score": 0.5, "weight": WEIGHTS["exif_metadata"], "details": "[MOCK] Метадані відсутні"},
-        {"name": "fft_frequency", "score": 0.5, "weight": WEIGHTS["fft_frequency"], "details": "[MOCK] Спектр у межах норми"},
-        {"name": "ela_compression", "score": 0.5, "weight": WEIGHTS["ela_compression"], "details": "[MOCK] Рівномірне стиснення"},
-    ]
-
-
 def analyze_image(image_bytes: bytes, deterministic_results: list[dict] | None = None) -> dict:
     try:
         image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
@@ -29,7 +21,11 @@ def analyze_image(image_bytes: bytes, deterministic_results: list[dict] | None =
 
     image.thumbnail((MAX_IMAGE_SIZE, MAX_IMAGE_SIZE))
 
-    det_checks = deterministic_results if deterministic_results is not None else _mock_deterministic_checks()
+    det_checks = (
+        deterministic_results
+        if deterministic_results is not None
+        else run_forensics(image_bytes, image, WEIGHTS)
+    )
     ml_check = check_ml(image, weight=WEIGHTS["ml_detector"])
 
     all_checks = det_checks + [ml_check]
