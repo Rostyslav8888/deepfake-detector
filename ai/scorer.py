@@ -21,11 +21,12 @@ def analyze_image(image_bytes: bytes, deterministic_results: list[dict] | None =
 
     image.thumbnail((MAX_IMAGE_SIZE, MAX_IMAGE_SIZE))
 
-    det_checks = (
-        deterministic_results
-        if deterministic_results is not None
-        else run_forensics(image_bytes, image, WEIGHTS)
-    )
+    ela_heatmap_base64 = None
+    if deterministic_results is not None:
+        det_checks = deterministic_results
+    else:
+        det_checks, ela_heatmap_base64 = run_forensics(image_bytes, image, WEIGHTS)
+
     ml_check = check_ml(image, weight=WEIGHTS["ml_detector"])
 
     all_checks = det_checks + [ml_check]
@@ -38,5 +39,6 @@ def analyze_image(image_bytes: bytes, deterministic_results: list[dict] | None =
         "is_fake": confidence_score >= THRESHOLD,
         "confidence_score": confidence_score,
         "threshold": THRESHOLD,
+        "ela_heatmap_base64": ela_heatmap_base64,
         "checks": all_checks,
     }
