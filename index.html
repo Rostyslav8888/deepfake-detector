@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Перевірка фото на підміну</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@500;700;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root { --ink:#14213D; --paper:#EEF1F4; --line:#C9D1DB; --fake:#C8102E; --real:#0F766E; --warn:#B45309; --blue:#2563EB; --blue-dark:#1E40AF; --blue-soft:#DBEAFE; }
+  body { font-family:'Onest',system-ui,sans-serif; color:var(--ink);
+    background-color:var(--paper);
+    background-image:linear-gradient(rgba(20,33,61,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(20,33,61,.045) 1px,transparent 1px);
+    background-size:28px 28px; }
+  body::before { content:''; position:fixed; inset:0 0 auto 0; height:360px; z-index:-1; pointer-events:none;
+    background:radial-gradient(60% 100% at 85% 0%,rgba(37,99,235,.22),transparent 70%),radial-gradient(45% 80% at 5% 0%,rgba(56,189,248,.18),transparent 70%); }
+  .topbar { height:6px; background:linear-gradient(90deg,#1E40AF,#2563EB,#38BDF8); }
+  .h-accent { display:inline-block; background:linear-gradient(90deg,#1E40AF,#2563EB 60%,#38BDF8); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .badge { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--blue-dark); background:var(--blue-soft); border-radius:999px; padding:4px 10px; }
+  .badge i { width:7px; height:7px; border-radius:50%; background:var(--blue); }
+  .step { display:flex; gap:10px; align-items:flex-start; font-size:13px; }
+  .step b { flex:none; width:22px; height:22px; border-radius:50%; background:var(--blue); color:#fff; font-size:12px; display:grid; place-items:center; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 1px 0 rgba(20,33,61,.04),0 8px 24px -12px rgba(20,33,61,.18); }
+  .v-fake { background:linear-gradient(135deg,#E11D48,#9F0F26); }
+  .v-real { background:linear-gradient(135deg,#14A39A,#0B5C56); }
+  .chip { font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; color:#fff; }
+  .sample { transition:transform .15s, box-shadow .15s, border-color .15s; }
+  .sample:hover { transform:translateY(-2px); box-shadow:0 8px 18px -10px rgba(20,33,61,.4); }
+  .spin { width:34px; height:34px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--blue); animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg) } }
+  #preview { box-shadow:0 8px 24px -12px rgba(20,33,61,.35); }
+  h1,h2,.display { font-family:'Geologica','Onest',system-ui,sans-serif; }
+  .drop.over { background:#EFF6FF; border-color:var(--blue); }
+  .bar { transition:width .7s cubic-bezier(.2,.8,.2,1); }
+  :focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+  @media (prefers-reduced-motion:reduce){ .bar,.sample{transition:none} .spin{animation-duration:2s} }
+</style>
+</head>
+<body class="min-h-screen">
+<div class="topbar"></div>
+<main class="max-w-5xl mx-auto px-5 py-10">
+  <header class="mb-8 max-w-2xl">
+    <div class="flex items-center gap-3 mb-4">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="40" y2="40"><stop stop-color="#38BDF8"/><stop offset="1" stop-color="#1E40AF"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#lg)"/>
+        <path d="M11 15v-4h4M29 15v-4h-4M11 25v4h4M29 25v4h-4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="20" cy="18" r="4" stroke="#fff" stroke-width="2"/><path d="M13 28c1-4 4-6 7-6s6 2 7 6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span class="display font-bold text-lg">Face &amp; Image Check</span><span class="badge"><i></i>4 незалежні перевірки</span>
+    </div>
+    <h1 class="text-3xl md:text-4xl font-extrabold leading-tight">Чи це фото створив ШІ <span class="h-accent">або підмінили обличчя?</span></h1>
+    <p class="mt-3 text-[15px] leading-relaxed opacity-80">Завантажте зображення. Чотири незалежні перевірки оцінюють його окремо, а підсумок складається з їхніх зважених результатів.</p>
+  </header>
+
+  <div class="grid md:grid-cols-5 gap-6">
+    <section class="md:col-span-2">
+      <label id="drop" class="drop block border-2 border-dashed rounded-2xl p-9 text-center cursor-pointer transition-colors bg-white/70 hover:bg-white" style="border-color:#93B4F5" for="file">
+        <svg class="mx-auto mb-3" width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#DBEAFE"/><path d="M22 29V16m0 0-6 6m6-6 6 6M14 31h16" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="display block text-lg font-bold">Перетягніть фото сюди</span>
+        <span class="block mt-1 text-sm opacity-70">або натисніть, щоб вибрати. JPG, PNG, WebP, до 10 МБ</span>
+        <input id="file" type="file" accept="image/*" class="sr-only">
+      </label>
+      <img id="preview" alt="Завантажене зображення" class="hidden mt-4 w-full max-h-72 object-contain rounded-xl bg-white border" style="border-color:var(--line)">
+
+      <h2 class="mt-7 mb-2 text-sm font-semibold" style="color:var(--blue-dark)">Або спробуйте готовий приклад</h2>
+      <div id="samples" class="grid grid-cols-2 gap-2"></div>
+    </section>
+
+    <section class="md:col-span-3" aria-live="polite">
+      <div id="empty" class="card h-full min-h-[18rem] flex items-center justify-center text-center p-8 opacity-80">
+        <div class="text-left space-y-3">
+          <p class="display font-bold text-base" style="color:var(--blue-dark)">Як це працює</p>
+          <div class="step"><b>1</b><span>Завантажте фото або оберіть приклад.</span></div>
+          <div class="step"><b>2</b><span>Чотири перевірки оцінюють його окремо.</span></div>
+          <div class="step"><b>3</b><span>Отримайте вердикт і побачите, що саме на нього вплинуло.</span></div>
+        </div>
+      </div>
+      <div id="loading" class="card hidden h-full min-h-[18rem] flex-col items-center justify-center gap-4 p-8"><div class="spin"></div><span>Аналізуємо зображення…</span></div>
+
+      <div id="result" class="hidden">
+        <div id="verdictBox" class="rounded-2xl p-7 text-white shadow-lg">
+          <div class="flex items-end justify-between gap-4 flex-wrap">
+            <div>
+              <div id="verdictSub" class="text-sm opacity-90"></div>
+              <div id="verdict" class="display text-5xl md:text-6xl font-extrabold leading-none mt-1"></div>
+            </div>
+            <div class="text-right">
+              <div id="percent" class="display text-5xl md:text-6xl font-extrabold leading-none"></div>
+              <div class="text-sm opacity-90 mt-1">ймовірність підробки</div>
+            </div>
+          </div>
+          <div class="mt-5 h-2 rounded-full bg-white/25 overflow-hidden"><div id="totalBar" class="bar h-full bg-white" style="width:0"></div></div>
+        </div>
+        <p id="demoNote" class="hidden mt-2 text-xs" style="color:var(--warn)">Сервер недоступний, показано демонстраційні дані.</p>
+
+        <h2 class="mt-6 mb-3 font-bold display pl-3" style="border-left:4px solid var(--blue)">З чого складається результат</h2>
+        <ul id="checks" class="space-y-3"></ul>
+        <p class="mt-5 text-xs opacity-70 leading-relaxed">Це оцінка ймовірності, а не доказ. Стиснення в месенджерах і обробка у фоторедакторах можуть давати хибні спрацювання.</p>
+      </div>
+      <p id="error" class="hidden mt-3 text-sm font-medium" style="color:var(--fake)" role="alert"></p>
+    </section>
+  </div>
+</main>
+
+<script>
+const API_URL = '/api/v1/analyze';
+const MAX_BYTES = 10 * 1024 * 1024;
+const WEIGHTS = { exif: 0.10, ela: 0.20, fft: 0.20, ml: 0.50 };
+const THRESHOLD = 0.55;
+
+const META = {
+  exif: { title: 'Метадані (EXIF, C2PA)', hint: 'Є дані камери чи підпис генератора? Їх легко стерти, тому вага мала.' },
+  ela:  { title: 'Рівні стиснення (ELA)', hint: 'Редаговані ділянки стискаються інакше, ніж решта кадру.' },
+  fft:  { title: 'Частотний аналіз (FFT)', hint: 'Генератори залишають регулярні сітки у високих частотах.' },
+  ml:   { title: 'Нейромережевий детектор', hint: 'Модель оцінює, наскільки текстури схожі на згенеровані.' }
+};
+
+// Приклади для демо. Файли кладемо в static/samples/, а якщо їх або API немає, працюють мок-дані нижче.
+const SAMPLES = [
+  { key: 'real',       label: 'Справжнє фото',        file: '/static/samples/real.jpg' },
+  { key: 'midjourney', label: 'Згенероване (Midjourney)', file: '/static/samples/midjourney.jpg' },
+  { key: 'faceswap',   label: 'Підміна обличчя',      file: '/static/samples/faceswap.jpg' },
+  { key: 'telegram',   label: 'Стиснуте з Telegram',  file: '/static/samples/telegram.jpg' }
+];
+const MOCK = {
+  real:       { exif: .05, ela: .10, fft: .08, ml: .06 },
+  midjourney: { exif: .90, ela: .35, fft: .80, ml: .93 },
+  faceswap:   { exif: .60, ela: .85, fft: .40, ml: .88 },
+  telegram:   { exif: .70, ela: .30, fft: .20, ml: .15 }
+};
+const MOCK_TEXT = {
+  exif: s => s > .6 ? 'Немає даних камери або знайдено підпис генератора.' : 'Знайдено теги камери, ознак генератора немає.',
+  ela:  s => s > .6 ? 'Помітні ділянки з іншим рівнем стиснення.' : 'Стиснення рівномірне по всьому кадру.',
+  fft:  s => s > .6 ? 'У спектрі є регулярні високочастотні піки.' : 'Спектр без штучних сіток.',
+  ml:   s => s > .6 ? 'Модель вважає зображення схожим на згенероване.' : 'Модель не бачить ознак генерації.'
+};
+
+const $ = id => document.getElementById(id);
+const pct = x => Math.round(x * 100);
+const colorFor = s => s >= .66 ? 'var(--fake)' : s >= .33 ? 'var(--warn)' : 'var(--real)';
+
+function buildMock(key) {
+  const s = MOCK[key] || { exif: Math.random(), ela: Math.random(), fft: Math.random(), ml: Math.random() };
+  const checks = Object.keys(WEIGHTS).map(n => ({ name: n, score: s[n], details: MOCK_TEXT[n](s[n]) }));
+  const total = checks.reduce((a, c) => a + c.score * WEIGHTS[c.name], 0);
+  return { is_fake: total >= THRESHOLD, confidence_score: total, checks, _mock: true };
+}
+
+async function analyze(blob, sampleKey) {
+  $('error').classList.add('hidden');
+  $('empty').classList.add('hidden'); $('result').classList.add('hidden'); $('loading').classList.remove('hidden'); $('loading').classList.add('flex');
+  let data;
+  try {
+    const fd = new FormData(); fd.append('file', blob, blob.name || 'image.jpg');
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 20000);
+    const r = await fetch(API_URL, { method: 'POST', body: fd, signal: ctrl.signal });
+    clearTimeout(t);
+    if (r.status === 413) throw new Error('Файл більший за 10 МБ.');
+    if (r.status === 429) throw new Error('Забагато запитів. Зачекайте хвилину.');
+    if (!r.ok) throw new Error('server');
+    data = await r.json();
+  } catch (e) {
+    if (e.message && e.message !== 'server' && e.name !== 'AbortError' && e.name !== 'TypeError') return showError(e.message);
+    data = buildMock(sampleKey);
+  }
+  render(data);
+}
+
+function showError(msg) {
+  $('loading').classList.add('hidden'); $('loading').classList.remove('flex'); $('empty').classList.remove('hidden');
+  const el = $('error'); el.textContent = msg; el.classList.remove('hidden');
+}
+
+function render(d) {
+  $('loading').classList.add('hidden'); $('loading').classList.remove('flex'); $('result').classList.remove('hidden');
+  const fake = d.is_fake, score = d.confidence_score;
+  $('verdictBox').className = 'rounded-2xl p-7 text-white shadow-lg ' + (fake ? 'v-fake' : 'v-real');
+  $('verdict').textContent = fake ? 'FAKE' : 'REAL';
+  $('verdictSub').textContent = fake ? 'Схоже на підробку' : 'Схоже на справжнє фото';
+  $('percent').textContent = pct(score) + '%';
+  $('demoNote').classList.toggle('hidden', !d._mock);
+  requestAnimationFrame(() => $('totalBar').style.width = pct(score) + '%');
+
+  const list = $('checks'); list.innerHTML = '';
+  d.checks.forEach(c => {
+    const m = META[c.name] || { title: c.name, hint: '' };
+    const w = WEIGHTS[c.name] != null ? ` · вага ${pct(WEIGHTS[c.name])}%` : '';
+    const li = document.createElement('li');
+    li.className = 'card p-4'; li.style.borderLeft = '5px solid ' + colorFor(c.score);
+    li.innerHTML = `
+      <div class="flex justify-between items-center gap-3">
+        <div class="flex items-center gap-2 flex-wrap"><span class="font-semibold"></span><span class="chip"></span></div>
+        <span class="display font-bold text-lg tabular-nums"></span>
+      </div>
+      <div class="mt-2 h-2 rounded-full overflow-hidden" style="background:#E3EAF5"><div class="bar h-full rounded-full" style="width:0"></div></div>
+      <p class="mt-2 text-sm"></p><p class="mt-1 text-xs opacity-60"></p>`;
+    const [title, chip, val] = li.querySelectorAll('span');
+    const [detail, hint] = li.querySelectorAll('p');
+    title.textContent = m.title; val.textContent = pct(c.score) + '%';
+    chip.textContent = c.score >= .66 ? 'Підозріло' : c.score >= .33 ? 'Сумнівно' : 'Чисто'; chip.style.background = colorFor(c.score);
+    detail.textContent = typeof c.details === 'string' ? c.details : (MOCK_TEXT[c.name] ? MOCK_TEXT[c.name](c.score) : '');
+    hint.textContent = m.hint + w;
+    const bar = li.querySelector('.bar'); bar.style.background = colorFor(c.score);
+    list.appendChild(li);
+    requestAnimationFrame(() => bar.style.width = pct(c.score) + '%');
+  });
+}
+
+function handleFile(file, key) {
+  if (!file || !file.type.startsWith('image/')) return showError('Потрібне зображення: JPG, PNG або WebP.');
+  if (file.size > MAX_BYTES) return showError('Файл більший за 10 МБ.');
+  const p = $('preview'); p.src = URL.createObjectURL(file); p.classList.remove('hidden');
+  analyze(file, key);
+}
+
+// drag-and-drop
+const drop = $('drop');
+['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => handleFile(e.dataTransfer.files[0]));
+$('file').addEventListener('change', e => handleFile(e.target.files[0]));
+
+// 4 приклади
+SAMPLES.forEach(s => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.innerHTML = '<span class="block w-5 h-1 rounded mb-2" style="background:linear-gradient(90deg,#2563EB,#38BDF8)"></span>'; b.append(s.label);
+  b.className = 'sample text-left text-sm font-medium rounded-xl border bg-white px-3 py-3.5 hover:border-[color:var(--blue)] hover:bg-[#EFF6FF]';
+  b.style.borderColor = 'var(--line)';
+  b.onclick = async () => {
+    try {
+      const r = await fetch(s.file); if (!r.ok) throw 0;
+      const blob = await r.blob(); blob.name = s.key + '.jpg';
+      const p = $('preview'); p.src = URL.createObjectURL(blob); p.classList.remove('hidden');
+      analyze(blob, s.key);
+    } catch { $('preview').classList.add('hidden'); render(buildMock(s.key)); $('empty').classList.add('hidden'); }
+  };
+  $('samples').appendChild(b);
+});
+</script>
+</body>
+</html>

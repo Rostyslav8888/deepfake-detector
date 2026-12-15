@@ -56,7 +56,7 @@ def _generate_ela_heatmap(diff: Image.Image) -> str:
     """Підсилює різницю стиснення та кодує карту в base64 PNG для фронтенду"""
     extrema = diff.getextrema()
     max_diff = max(ex[1] for ex in extrema) or 1
-    scale = 255.0 / max_diff
+    scale = 128.0 / max_diff
 
     # Масштабуємо яскравість різниці, щоб артефакти були чітко видимі оку
     heatmap = ImageEnhance.Brightness(diff).enhance(scale)
@@ -67,7 +67,7 @@ def _generate_ela_heatmap(diff: Image.Image) -> str:
     return f"data:image/png;base64,{encoded}"
 
 
-def check_ela(image: Image.Image, weight: float = 0.20) -> tuple[dict, str]:
+def check_ela(image: Image.Image, weight: float = 0.12) -> tuple[dict, str]:
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG", quality=90)
     buffer.seek(0)
